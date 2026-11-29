@@ -1,0 +1,4 @@
+# Local-only files: never uploaded to Vercel
+server.py
+.env
+*.log

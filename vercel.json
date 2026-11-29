@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/score.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{*.wav,*.html,fonts/**,*.md}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/shower.html" }
+  ]
+}

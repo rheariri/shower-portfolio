@@ -1,0 +1,11 @@
+# Secrets: your Azure key lives here locally, never commit it
+.env
+
+# Local / OS clutter
+server.log
+*.log
+__pycache__/
+.DS_Store
+__MACOSX/
+Thumbs.db
+.vercel/

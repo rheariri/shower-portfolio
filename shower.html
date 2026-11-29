@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>which way do you face in the shower?</title>
+  <style>
+    /* use the Reenie Beanie installed on this machine; visitors without it get the bundled copy */
+    @font-face {
+      font-family: "Reenie Beanie";
+      src: local("Reenie Beanie"), local("ReenieBeanie"), local("Reenie Beanie Regular"),
+           url("fonts/reenie-beanie-latin-400-normal.woff2") format("woff2");
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100vh; overflow: hidden;
+      font-family: -apple-system, "SF Pro Text", "SF Pro Display", system-ui, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      color: #16243a; background: #fbfbf8; }
+    input, button, textarea { font-family: inherit; }
+
+    /* ── ASCII water ───────────────────────────────────────────────────── */
+    #art {
+      position: absolute; top: 0; left: 0; z-index: 0;
+      font: 13px/16px "Courier New", Courier, monospace;
+      white-space: pre; pointer-events: none; user-select: none;
+    }
+    .row { display: block; height: 16px; line-height: 16px; }
+    .c1  { color: rgba( 96, 142, 210, 0.22); }
+    .c2  { color: rgba( 84, 132, 206, 0.32); }
+    .c3  { color: rgba( 72, 122, 201, 0.43); }
+    .c4  { color: rgba( 62, 112, 196, 0.54); }
+    .c5  { color: rgba( 52, 102, 189, 0.64); }
+    .c6  { color: rgba( 44,  92, 180, 0.73); }
+    .c7  { color: rgba( 38,  83, 170, 0.82); }
+    .c8  { color: rgba( 31,  73, 160, 0.89); }
+    .c9  { color: rgba( 25,  64, 150, 0.95); }
+    .c10 { color: rgba( 18,  54, 138, 1.00); }
+
+    /* ── Showerhead rig ────────────────────────────────────────────────── */
+    #rig { position: absolute; top: 0; left: 0; z-index: 6; pointer-events: none; overflow: visible; }
+    #arm   { stroke: #3a3d42; }
+    #mount { stroke: #3a3d42; fill: rgba(58,61,66,.1); }
+    #head path { fill: none; stroke: #3a3d42; stroke-width: 22;
+      stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── The guy ───────────────────────────────────────────────────────── */
+    #guy {
+      position: absolute; z-index: 5;
+      pointer-events: none; overflow: visible;
+      transform-origin: 50% 100%;          /* feet planted; he leans from the floor */
+      transition: transform 0.5s ease-out;
+    }
+    .cls-1, .cls-3 { fill: none; stroke: #3a3d42; stroke-width: 30px; }
+    .cls-1 { stroke-linecap: square; stroke-linejoin: round; }
+    .cls-3 { stroke-miterlimit: 10; }
+
+    /* ── Right: the shower "window" ──────────────────────────────────────── */
+    #scene {
+      position: absolute; top: 4vh; bottom: 4vh; right: 4vw; width: 32vw;
+      overflow: hidden; border-radius: 12px;
+      background-color: #f7f7f4;
+      background-image:
+        linear-gradient(rgba(78,120,222,.26) 1.3px, transparent 1.3px),
+        linear-gradient(90deg, rgba(78,120,222,.26) 1.3px, transparent 1.3px);
+      background-size: 44px 44px; background-position: center;
+    }
+
+    /* ── Left: editorial chat column ─────────────────────────────────────── */
+    #left {
+      position: absolute; top: 0; left: 0; bottom: 0; width: 52vw; z-index: 20;
+      display: flex; flex-direction: column; padding: 6.5vh 4vw 4.5vh 12.5vw;
+    }
+    #masthead { flex: none; }
+    #eyebrow { font-size: 15px; letter-spacing: 5px; text-transform: uppercase;
+      color: rgba(40,60,100,.45); font-weight: 700; margin-bottom: 32px; }
+    #q { font-family: "Reenie Beanie", cursive; font-weight: 400;
+      font-size: clamp(34px, 4.2vw, 54px); line-height: 1.02;
+      letter-spacing: .5px; color: #16243a; white-space: nowrap; }
+    #q b { font-weight: 400; }
+    #dek { margin-top: 14px; font-size: 19px; line-height: 1.5; font-weight: 400;
+      color: rgba(40,60,100,.55); max-width: 30ch; }
+    #friend { display: none; margin-top: 16px; background: none; border: 0; padding: 0;
+      color: #2f6bdc; font-size: 17px; font-weight: 500; cursor: pointer; }
+    #friend:hover { text-decoration: underline; }
+
+    /* score meter */
+    #hud { flex: none; margin: 2.6vh 0 1.8vh; max-width: 420px; }
+    #meter { position: relative; height: 6px; border-radius: 999px; overflow: hidden;
+      background: rgba(20,40,70,.08); }
+    #fillAway, #fillFacing { position: absolute; top: 0; bottom: 0; width: 0;
+      transition: width .55s cubic-bezier(.4,1,.4,1); }
+    #fillFacing { right: 50%; background: #c4391f; }   /* grows leftward from center */
+    #fillAway   { left: 50%;  background: #2f6bdc; }    /* grows rightward from center */
+    #meter::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
+      background: rgba(20,40,70,.25); }
+    #tallies { display: none; justify-content: space-between; margin-top: 9px;
+      font-size: 16px; letter-spacing: 1px; font-weight: 600; }
+    #sAway { color: #2f6bdc; } #sFacing { color: #c4391f; }
+
+    /* chat log */
+    #feed { flex: 1; width: 420px; max-width: 100%; overflow-y: auto; display: flex; flex-direction: column; min-height: 0;
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 94%, transparent);
+              mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 94%, transparent); }
+    #feed::-webkit-scrollbar { width: 0; }
+    .chip { display: flex; align-items: flex-end; gap: 16px; padding: 15px 2px;
+      border-top: 1px solid rgba(20,40,70,.09); animation: slidein .3s ease; }
+    .chip:first-child { border-top: 0; }
+    @keyframes slidein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    .chip .body { flex: 1; min-width: 0; }
+    .chip .arg { color: #16243a; font-size: 19px; line-height: 1.4; }
+    .chip .verdict { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .cmt { font-size: 17px; color: rgba(40,55,85,.6); font-style: italic; }
+    .bf { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: #9a6512; }
+    .pts { flex: none; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;
+      line-height: .9; letter-spacing: -.5px; color: #16243a; }
+    .chip.away    .pts { color: #2f6bdc; }
+    .chip.facing  .pts { color: #c4391f; }
+    .chip.neutral .pts { color: rgba(40,55,85,.32); }
+    .nt { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: rgba(40,55,85,.5); }
+    .chip.pending { opacity: .5; }
+    .chip.pending .verdict { font-style: italic; color: rgba(40,60,100,.5); font-size: 17px; }
+    .chip.err .verdict { color: #9a6512; font-size: 17px; }
+
+
+    /* input row */
+    #bar { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+      margin-top: 6.8vh; max-width: 560px; }
+    #compose { display: flex; gap: 10px; align-items: stretch; width: 100%; }
+    #arg { flex: 1; border: 1px solid rgba(20,40,70,.2); border-radius: 999px; padding: 15px 24px;
+      color: #16243a; font-size: 15px; background: transparent; outline: none;
+      transition: border-color .2s; }
+    #arg:focus { border-color: rgba(20,40,70,.55); }
+    #arg::placeholder { color: rgba(40,60,100,.4); }
+    #bar button[type="submit"] { border: 1px solid rgba(20,40,70,.28); border-radius: 999px;
+      padding: 0 34px; cursor: pointer; background: transparent;
+      color: #16243a; font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+      transition: background .2s, color .2s, border-color .2s; }
+    #bar button[type="submit"]:hover { background: #16243a; border-color: #16243a; color: #fff; }
+    #bar button[type="submit"]:active { background: #23344f; border-color: #23344f; }
+
+    /* arrow toggle (mirrors the ← / → verdict arrows) */
+    /* outlined minimal segmented capsule — flush sliding fill (filled colour TBD) */
+    #toggle { position: relative; display: inline-flex; flex: none; overflow: hidden;
+      border: 1px solid rgba(20,40,70,.2); border-radius: 999px;
+      background: transparent; cursor: pointer; user-select: none; }
+    #toggle .opt { position: relative; z-index: 2; width: 100px; height: 44px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+      white-space: nowrap; color: rgba(20,40,70,.5); transition: color .25s; }
+    #toggle .opt.on { color: #fff; }
+    #toggle .pill { position: absolute; z-index: 1; top: 0; left: 0; width: 100px; height: 100%;
+      background: #1c2433; transition: transform .3s cubic-bezier(.32,.72,0,1), background .25s; }
+    #toggle[data-side="FACING"] .pill { transform: translateX(0); }
+    #toggle[data-side="AWAY"]   .pill { transform: translateX(100px); }
+
+    /* layout switcher (top-right, lives on both layouts) */
+    #layoutswitch { position: fixed; top: 16px; right: 16px; z-index: 50; display: inline-flex;
+      border: 1px solid rgba(20,40,70,.25); border-radius: 999px; overflow: hidden;
+      background: rgba(251,251,248,.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      font-size: 12px; font-weight: 700; letter-spacing: .5px; }
+    #layoutswitch a { width: 36px; height: 30px; display: flex; align-items: center;
+      justify-content: center; color: rgba(20,40,70,.55); text-decoration: none;
+      transition: background .2s, color .2s; }
+    #layoutswitch a:hover { color: rgba(20,40,70,.9); }
+    #layoutswitch a.active { background: #1c2433; color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- layout switcher -->
+  <nav id="layoutswitch">
+    <a href="shower.html" class="active">1</a>
+    <a href="shower-b.html">2</a>
+  </nav>
+
+  <!-- right: the shower "window" -->
+  <section id="scene">
+  <div id="art"></div>
+
+  <!-- showerhead arm + head (swings like a clock hand) -->
+  <svg id="rig" xmlns="http://www.w3.org/2000/svg">
+    <line id="arm" stroke="#cfe8ff" stroke-width="6" stroke-linecap="round"/>
+    <circle id="mount" r="7" fill="rgba(140,200,255,.15)" stroke="#cfe8ff" stroke-width="4"/>
+    <!-- showerhead from the original shower-guy SVG (Layer_5), centered on the nozzle -->
+    <g id="head">
+      <g transform="scale(0.3) translate(-2053,-541)">
+        <path d="M2211.79,613.92c-3.77-27.51-3.08-38.16,10.5-62.56-98.32-39.43-201.82-67.49-307.23-83.27-12.69,13.85-28.66,47.4-30.5,59.3"/>
+        <path d="M1981.59,483.76c-1.14,10.44-19.19,32.5-20.33,42.94"/>
+        <path d="M2036.07,503.08c-.28,10.54-18.84,32.66-21.83,42.77"/>
+        <path d="M2090.24,517.41c-2.81,12.19-7.22,24.01-13.09,35.06"/>
+        <path d="M2150.15,539.04c1.61,12.52-2.11,25.65-10.04,35.47"/>
+      </g>
+    </g>
+  </svg>
+
+  <!-- the guy: Layer_4 only -->
+  <svg id="guy" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2327.32 3824.07">
+    <g>
+      <path class="cls-3" d="M1138.62,1454.66c3.31-1.82,6.43,4.02,4.09,6.99s-6.69,3.18-10.47,3.09c-86.3-1.94-172.11-23.31-249.23-62.09,11.68-49.14,41.21-91.84,70.23-133.18,47.57-67.77,96.87-136.33,160.71-189.92,26.69-22.4,61.27-51.91,94.82-61.74,60.61-17.77,134.83-27.9,193.78-1.41,55.11,24.77,101.71,68.53,131.51,120.94,49.94,87.84,57.38,194.38,43.71,294.5-13.67,100.11-46.89,196.32-74.11,293.63"/>
+      <path class="cls-3" d="M1000.04,1654.47c66.8,4.37,133.88-13.46,193.5-43.89s112.29-73.09,160.19-119.85"/>
+      <path class="cls-3" d="M1550.84,1809.35c37.31,12.13,72.33,35.8,105.13,57.81,165.16,110.81,297.36,273.16,374.63,460.12,21.63,52.32,38.9,107.55,41.78,164.71,1.18,23.49,4.54,41.06-6.78,63.32-10.44,20.52-27.61,37.35-47.1,48.65-29.64,17.19-131.59,48.8-174.61,51.97-180.82,13.34-363.53-17.14-527.45-97-163.92-79.86-310.56-192.29-455.97-303.97"/>
+      <path class="cls-3" d="M1243.51,2100.95c31.11,24.49,62.77,48.28,94.95,71.36,83.04,59.56,177.83,116.61,279.71,108.63,26.45-2.07,55.19-10.41,69.21-32.94-4.66-.3-9.32-.6-13.98-.9"/>
+      <path class="cls-3" d="M1117.8,2031.2c13.49,7.5,25.89,16.97,36.67,28.01"/>
+      <path class="cls-3" d="M1031.01,2085.01c17.08,8.58,32.31,20.79,44.41,35.58"/>
+      <path class="cls-3" d="M931.8,2152.31c25.86,9.93,49.64,25.26,69.35,44.73"/>
+      <path class="cls-3" d="M399.92,1146.71c66.5,156.51,133.11,313.25,212.79,463.47,24.06,45.36,50,90.99,88.26,125.24,58.64,52.5,138.81,72.14,215.46,90"/>
+      <path class="cls-3" d="M14.1,1210.34c121.41,335.22,296.23,651.03,515.84,931.89"/>
+      <path class="cls-3" d="M124.34,1133.37c7.55,17.49,17.52,33.94,29.53,48.73.75.93,1.89,1.95,2.98,1.46s-.35-2.61-.82-1.51"/>
+      <path class="cls-3" d="M174.6,1080.77c26.55,23.26,43.16,57.53,44.96,92.79"/>
+      <path class="cls-3" d="M274.49,1053.67c22.93,39.58,37.64,83.9,42.93,129.33"/>
+      <path class="cls-3" d="M1124.95,1287.7c-1-5.02-1.32-11.56,3.26-13.85,5.52-2.76,11.26,4.32,11.4,10.49s-2.43,12.42-.82,18.38c-10.96-.43-19.68-12.82-16.39-23.28"/>
+      <path class="cls-3" d="M1183.42,2850.37c61.6,269.73,15.51,549.84-15.25,824.79"/>
+      <path class="cls-3" d="M642.58,3782c54.61,4.65,109.61,5.65,164.61,3.65,103-3,207-10,307-39,34-14,48.31-40.97,54.29-74.15"/>
+      <path class="cls-3" d="M658.17,2392.37c32.01,145.27,32.01,294.27,20.01,443.27-18,212-55,411-96,626-1,5-3,10-3,16,0,2-1,4-2,5-11,1-21,3-32,4-10,1-19,5-29,5-8,1-16,4-24,5-58,7-115,8-167,41-2,2-4,3-7,5-23,19-40,43-45.75,72.38"/>
+      <path class="cls-3" d="M1781.48,3809.07c-128.3-1.43-254.3-14.43-383.3-26.43-3,0-6-2-9-2-78-8-158-20-224.29-63.46"/>
+      <path class="cls-3" d="M1663.11,2827.6c22.07,74.04,42.07,146.04,60.07,223.04,0,1,2,3,2,4,15,65,27,124,41,190l3,15c15,85,27,165,36,249,0,1,1,3,2,4h3c51,24,106,25,162,35,31,6,59,14,86,31l3,3c22,12,37,30,49.52,49.89"/>
+      <path class="cls-3" d="M318.43,3681.37c42.71-34.67,97.88-53.66,152.88-52.63"/>
+      <path class="cls-3" d="M390.72,3719.95c33.76-19.48,70.29-34.17,108.14-43.49"/>
+      <path class="cls-1" d="M502.02,3774.2c-1.77-4.57,2.34-9.16,6.16-12.23,22.02-17.69,47.71-30.79,74.95-38.22"/>
+      <path class="cls-3" d="M1900.2,3816.32c-8.35-22.7-30.64-37.17-52.9-46.64-22.26-9.48-46.25-15.85-65.82-30.07"/>
+      <path class="cls-3" d="M1902.42,3709.94c51.18,1.14,100.28,34.3,120.45,81.36"/>
+      <path class="cls-3" d="M1993.44,3662.08c39.48,7.59,74.97,33.81,93.83,69.32"/>
+    </g>
+  </svg>
+
+  </section>
+
+  <!-- left: editorial chat column -->
+  <main id="left">
+    <header id="masthead">
+      <div id="eyebrow">shower debate</div>
+      <h1 id="q">which way do you <b>face</b><br>in the shower?</h1>
+      <p id="dek">facing the showerhead, or turned away from it — make your case.</p>
+      <button id="friend">debate a friend ↗</button>
+    </header>
+
+    <form id="bar" autocomplete="off">
+      <div id="toggle" data-side="AWAY" role="switch" aria-checked="false" title="which side you're arguing for">
+        <span class="pill"></span>
+        <span class="opt toward on">facing</span>
+        <span class="opt away">away</span>
+      </div>
+      <div id="compose">
+        <input id="arg" placeholder="make the case for ← away…" maxlength="200" autocomplete="off">
+        <button type="submit">spray</button>
+      </div>
+    </form>
+
+    <div id="hud">
+      <div id="meter"><div id="fillFacing"></div><div id="fillAway"></div></div>
+      <div id="tallies"><span id="sFacing">facing 0</span><span id="sAway">0 away</span></div>
+    </div>
+
+    <div id="feed"></div>
+  </main>
+
+  <script>
+  (() => {
+    'use strict'
+
+    // ── Screen & char dims ─────────────────────────────────────────────────
+    const _mc = document.createElement('canvas')
+    const _mx = _mc.getContext('2d')
+    _mx.font = '13px "Courier New", Courier, monospace'
+    const CW = _mx.measureText('M').width
+    const scene = document.getElementById('scene')   // the shower runs inside this window
+    const W  = scene.clientWidth
+    const H  = scene.clientHeight
+    const COLS = Math.ceil(W / CW) + 1
+    const ROWS = Math.ceil(H / 16) + 1
+
+    // ── Brightness field ───────────────────────────────────────────────────
+    const OS  = 2
+    const FW  = COLS * OS
+    const FH  = ROWS * OS
+    const FSX = FW / W
+    const FSY = FH / H
+    const field = new Float32Array(FW * FH)
+    const DECAY = 0.84
+
+    // ── Charset ────────────────────────────────────────────────────────────
+    const CHARS  = '~-=:.,\'`^|/\\*+!?;abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+    const NCHARS = CHARS.length
+    const cellChar = new Uint8Array(COLS * ROWS)
+    for (let i = 0; i < cellChar.length; i++) cellChar[i] = (Math.random() * NCHARS) | 0
+
+    // ── Particle pool ──────────────────────────────────────────────────────
+    const MAX_P = 4000
+    const ppx = new Float32Array(MAX_P), ppy = new Float32Array(MAX_P)
+    const pvx = new Float32Array(MAX_P), pvy = new Float32Array(MAX_P)
+    const alive = new Uint8Array(MAX_P)
+    const freeQ = Array.from({ length: MAX_P }, (_, i) => i)
+
+    function emit(x, y, vx, vy) {
+      if (freeQ.length === 0) return
+      const i = freeQ.pop()
+      ppx[i] = x; ppy[i] = y; pvx[i] = vx; pvy[i] = vy; alive[i] = 1
+    }
+
+    // ── Stamp ──────────────────────────────────────────────────────────────
+    const STAMP_R = 14
+    const srx = Math.ceil(STAMP_R * FSX), sry = Math.ceil(STAMP_R * FSY)
+    const frx = STAMP_R * FSX, fry = STAMP_R * FSY
+    const sW = srx * 2 + 1
+    const sV = new Float32Array(sW * (sry * 2 + 1))
+    for (let dy = -sry; dy <= sry; dy++)
+      for (let dx = -srx; dx <= srx; dx++) {
+        const d = Math.sqrt((dx / frx) ** 2 + (dy / fry) ** 2)
+        if (d >= 1) continue
+        sV[(dy + sry) * sW + dx + srx] = d < 0.35
+          ? 0.45 - 0.30 * (d / 0.35)
+          : 0.15 * (1 - (d - 0.35) / 0.65)
+      }
+
+    function splat(x, y) {
+      const cx = Math.round(x * FSX), cy = Math.round(y * FSY)
+      for (let dy = -sry; dy <= sry; dy++) {
+        const fy = cy + dy; if (fy < 0 || fy >= FH) continue
+        const fro = fy * FW, sro = (dy + sry) * sW
+        for (let dx = -srx; dx <= srx; dx++) {
+          const fx = cx + dx; if (fx < 0 || fx >= FW) continue
+          const sv = sV[sro + dx + srx]; if (sv === 0) continue
+          const fi = fro + fx, nv = field[fi] + sv
+          field[fi] = nv > 1 ? 1 : nv
+        }
+      }
+    }
+
+    const GRAVITY = 0.05, DRAG = 0.999, TURB_X = 0.04, TURB_Y = 0.04
+
+    // ── DOM rows ──────────────────────────────────────────────────────────
+    const art = document.getElementById('art')
+    const rows = []
+    for (let r = 0; r < ROWS; r++) {
+      const div = document.createElement('div')
+      div.className = 'row'; art.appendChild(div); rows.push(div)
+    }
+    function esc(ch) {
+      if (ch === '<') return '&lt;'
+      if (ch === '>') return '&gt;'
+      if (ch === '&') return '&amp;'
+      return ch
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ── Place the guy ─────────────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════════
+    const guy = document.getElementById('guy')
+    const PAD = 40
+    const _bb = guy.getBBox()
+    const vb = { x: _bb.x - PAD, y: _bb.y - PAD, w: _bb.width + 2 * PAD, h: _bb.height + 2 * PAD }
+    guy.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`)
+
+    const guyH = H * 0.60                         // scaled down to fit the portrait cubicle
+    const guyW = guyH * (vb.w / vb.h)
+    const guyX = (W - guyW) / 2
+    const guyY = H - guyH                         // feet on the window floor
+    guy.style.left = guyX + 'px'
+    guy.style.top  = guyY + 'px'
+    guy.style.width  = guyW + 'px'
+    guy.style.height = guyH + 'px'
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ── Showerhead rig (pivot arc) ─────────────────────────────────────────
+    // The head swings like a clock hand: behind ↔ above ↔ facing, driven by the
+    // running score. Water sprays from the nozzle toward the guy's head/torso —
+    // so as the head swings to his front, the stream visibly comes at his face.
+    // ══════════════════════════════════════════════════════════════════════
+    const rig   = document.getElementById('rig')
+    const armEl = document.getElementById('arm')
+    const headEl = document.getElementById('head')
+    const mountEl = document.getElementById('mount')
+
+    const PIVOT_X = guyX + guyW * 0.5
+    const PIVOT_Y = H * 0.04                     // mount at the cubicle ceiling (top edge)
+    const ARM_R   = (guyY - guyH * 0.08 - 52) - PIVOT_Y  // nozzle hovers above his head (raised ~52px)
+    const AIM = { x: guyX + guyW * 0.5, y: guyY + guyH * 0.14 }  // where water converges
+
+    const MAX_ANGLE = 0.62                       // gentler swing, stays inside the narrow window
+    const HEAD_REST = -15                        // base tilt so the head hangs parallel to the ground at rest
+    const HEAD_LEAN = 0.5                        // how much the head leans toward the guy as it pivots
+    const FACING_SIGN = -1                       // his face is screen-left → FACING swings the head to his face
+    let theta = 0, thetaTarget = 0
+
+    armEl.setAttribute('x1', PIVOT_X); armEl.setAttribute('y1', PIVOT_Y)
+    mountEl.setAttribute('cx', PIVOT_X); mountEl.setAttribute('cy', PIVOT_Y)
+
+    function nozzlePos() {
+      return { x: PIVOT_X + ARM_R * Math.sin(theta), y: PIVOT_Y + ARM_R * Math.cos(theta) }
+    }
+    const HEAD_TOP = 30          // the head reaches ~this far above the nozzle; stop the arm there
+    function updateRig(nz) {
+      const dx = AIM.x - nz.x, dy = AIM.y - nz.y
+      const aim = Math.atan2(dy, dx) * 180 / Math.PI - 90   // 0 when hanging straight down
+      const deg = HEAD_REST + aim * HEAD_LEAN               // level at rest, leans toward the guy on pivot
+      // end the arm just above the head's top edge so the two don't overlap
+      const ax = nz.x - PIVOT_X, ay = nz.y - PIVOT_Y
+      const len = Math.hypot(ax, ay) || 1
+      armEl.setAttribute('x2', nz.x - (ax / len) * HEAD_TOP)
+      armEl.setAttribute('y2', nz.y - (ay / len) * HEAD_TOP)
+      headEl.setAttribute('transform', `translate(${nz.x},${nz.y}) rotate(${deg})`)
+    }
+
+    // Spray a fan of droplets from the nozzle, converging on his head/torso
+    const SPRAY_RATE = 8
+    function spawnSpray() {
+      const nz = nozzlePos()
+      for (let k = 0; k < SPRAY_RATE; k++) {
+        const tx = AIM.x + (Math.random() - 0.5) * guyW * 0.55
+        const ty = AIM.y + (Math.random() - 0.5) * guyH * 0.14
+        let dx = tx - nz.x, dy = ty - nz.y
+        const m = Math.hypot(dx, dy) || 1
+        const speed = 3.2 + Math.random() * 1.3
+        emit(nz.x + (Math.random() - 0.5) * 10, nz.y + (Math.random() - 0.5) * 6,
+             dx / m * speed, dy / m * speed)
+      }
+    }
+
+    // His reaction: lean away when water comes at his face (facing), relax otherwise
+    function reactGuy() {
+      const lean = -theta * (180 / Math.PI) * 0.12   // small flinch away from the stream
+      guy.style.transform = `rotate(${lean}deg)`
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ── The guy as a soft obstacle (collision field) ───────────────────────
+    // ══════════════════════════════════════════════════════════════════════
+    const GRID = 3
+    const CLOSE_R = 8
+    const BAND = 4
+    const EDGE = 6
+    const REST_SOFT = 0.5
+    const BOUNCE_FRAC = 0.55
+    const STROKE_BOOST = 2.0
+    const ALPHA_THRESH = 60
+    const gw = Math.ceil(W / GRID), gh = Math.ceil(H / GRID)
+    const NG = gw * gh
+    const solid  = new Uint8Array(NG)
+    const stroke = new Uint8Array(NG)
+    const sd = new Float32Array(NG)
+    const nX = new Float32Array(NG)
+    const nY = new Float32Array(NG)
+    let collisionReady = false
+
+    function edt(feature) {
+      const INF = 1e9
+      const dx = new Float32Array(NG), dy = new Float32Array(NG)
+      for (let i = 0; i < NG; i++) {
+        if (feature[i]) { dx[i] = 0; dy[i] = 0 } else { dx[i] = INF; dy[i] = INF }
+      }
+      const test = (i, x, y, jx, jy) => {
+        if (jx < 0 || jy < 0 || jx >= gw || jy >= gh) return
+        const j = jy * gw + jx
+        const cx = dx[j] + (jx - x), cy = dy[j] + (jy - y)
+        if (cx * cx + cy * cy < dx[i] * dx[i] + dy[i] * dy[i]) { dx[i] = cx; dy[i] = cy }
+      }
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const i = y * gw + x
+          test(i, x, y, x - 1, y); test(i, x, y, x, y - 1)
+          test(i, x, y, x - 1, y - 1); test(i, x, y, x + 1, y - 1)
+        }
+        for (let x = gw - 1; x >= 0; x--) test(y * gw + x, x, y, x + 1, y)
+      }
+      for (let y = gh - 1; y >= 0; y--) {
+        for (let x = gw - 1; x >= 0; x--) {
+          const i = y * gw + x
+          test(i, x, y, x + 1, y); test(i, x, y, x, y + 1)
+          test(i, x, y, x + 1, y + 1); test(i, x, y, x - 1, y + 1)
+        }
+        for (let x = 0; x < gw; x++) test(y * gw + x, x, y, x - 1, y)
+      }
+      return { dx, dy }
+    }
+    function edtDist(feature) {
+      const v = edt(feature), out = new Float32Array(NG)
+      for (let i = 0; i < NG; i++) out[i] = Math.hypot(v.dx[i], v.dy[i])
+      return out
+    }
+    function floodOutside(mask) {
+      const out = new Uint8Array(NG), st = []
+      const push = (x, y) => { const i = y * gw + x; if (!mask[i] && !out[i]) { out[i] = 1; st.push(i) } }
+      for (let x = 0; x < gw; x++) { push(x, 0); push(x, gh - 1) }
+      for (let y = 0; y < gh; y++) { push(0, y); push(gw - 1, y) }
+      while (st.length) {
+        const i = st.pop(), x = i % gw, y = (i / gw) | 0
+        if (x > 0) push(x - 1, y); if (x < gw - 1) push(x + 1, y)
+        if (y > 0) push(x, y - 1); if (y < gh - 1) push(x, y + 1)
+      }
+      return out
+    }
+    function buildFields() {
+      const empty = new Uint8Array(NG)
+      for (let i = 0; i < NG; i++) empty[i] = solid[i] ? 0 : 1
+      const toSolid = edt(solid), toEmpty = edt(empty)
+      for (let i = 0; i < NG; i++) {
+        if (solid[i]) {
+          const vx = toEmpty.dx[i], vy = toEmpty.dy[i], m = Math.hypot(vx, vy) || 1
+          nX[i] = vx / m; nY[i] = vy / m; sd[i] = -m * GRID
+        } else {
+          const vx = toSolid.dx[i], vy = toSolid.dy[i], m = Math.hypot(vx, vy) || 1
+          nX[i] = -vx / m; nY[i] = -vy / m; sd[i] = m * GRID
+        }
+      }
+    }
+    function buildCollision() {
+      const rw = Math.max(1, Math.round(guyW / GRID))
+      const rh = Math.max(1, Math.round(guyH / GRID))
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" ` +
+        `width="${rw}" height="${rh}">` +
+        `<style>path{fill:none;stroke:#fff;stroke-width:${30 * STROKE_BOOST}px;` +
+        `stroke-linecap:round;stroke-linejoin:round}</style>${guy.innerHTML}</svg>`
+      const img = new Image()
+      img.onload = () => {
+        const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh
+        const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0)
+        const data = ctx.getImageData(0, 0, rw, rh).data
+        const gx0 = Math.floor(guyX / GRID), gy0 = Math.floor(guyY / GRID)
+        for (let y = 0; y < rh; y++)
+          for (let x = 0; x < rw; x++) {
+            if (data[(y * rw + x) * 4 + 3] > ALPHA_THRESH) {
+              const X = gx0 + x, Y = gy0 + y
+              if (X >= 0 && Y >= 0 && X < gw && Y < gh) stroke[Y * gw + X] = 1
+            }
+          }
+        const distStroke = edtDist(stroke)
+        const dil = new Uint8Array(NG)
+        for (let i = 0; i < NG; i++) dil[i] = distStroke[i] <= CLOSE_R ? 1 : 0
+        const outside = floodOutside(dil)
+        const filled = new Uint8Array(NG)
+        for (let i = 0; i < NG; i++) filled[i] = outside[i] ? 0 : 1
+        const notFilled = new Uint8Array(NG)
+        for (let i = 0; i < NG; i++) notFilled[i] = filled[i] ? 0 : 1
+        const distEdge = edtDist(notFilled)
+        let cnt = 0
+        for (let i = 0; i < NG; i++) {
+          solid[i] = (distEdge[i] >= CLOSE_R || stroke[i]) ? 1 : 0
+          if (solid[i]) cnt++
+        }
+        if (!cnt) return
+        buildFields()
+        collisionReady = true
+      }
+      img.src = 'data:image/svg+xml,' + encodeURIComponent(svg)
+    }
+    function collide(i) {
+      const cx = (ppx[i] / GRID) | 0, cy = (ppy[i] / GRID) | 0
+      if (cx < 0 || cy < 0 || cx >= gw || cy >= gh) return
+      const k = cy * gw + cx
+      const d = sd[k]
+      if (d > BAND) return
+      const nx = nX[k], ny = nY[k]
+      const tx = -ny, ty = nx
+      const vn = pvx[i] * nx + pvy[i] * ny
+      if (vn < 0 && d < BAND && d > -EDGE) {
+        pvx[i] -= (1 + REST_SOFT) * vn * nx * BOUNCE_FRAC
+        pvy[i] -= (1 + REST_SOFT) * vn * ny * BOUNCE_FRAC
+        const j = (Math.random() - 0.5) * 0.6
+        pvx[i] += tx * j; pvy[i] += ty * j
+        if (vn < -1.5 && freeQ.length > 60 && Math.random() < 0.18) {
+          const sp = 0.7 + Math.random() * 1.2
+          emit(ppx[i], ppy[i],
+               nx * sp + tx * (Math.random() - 0.5) * 2,
+               ny * sp + ty * (Math.random() - 0.5) * 2 - 0.3)
+        }
+      }
+      if (d < 0) {
+        pvx[i] *= 0.996; pvy[i] *= 0.998
+        if (stroke[k]) {
+          pvx[i] *= 0.82; pvy[i] *= 0.9
+          pvx[i] += (Math.random() - 0.5) * 0.6
+          if (vn < 0) { pvx[i] -= 1.3 * vn * nx * 0.35; pvy[i] -= 1.3 * vn * ny * 0.35 }
+        }
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ── Score → showerhead angle, and the verdict feed ─────────────────────
+    // ══════════════════════════════════════════════════════════════════════
+    let scoreAway = 0, scoreFacing = 0
+    const feed = document.getElementById('feed')
+    const sAwayEl = document.getElementById('sAway')
+    const sFacingEl = document.getElementById('sFacing')
+    const form = document.getElementById('bar')
+    const input = document.getElementById('arg')
+    const fillAway = document.getElementById('fillAway')
+    const fillFacing = document.getElementById('fillFacing')
+
+    // The side YOU are arguing for. A sliding glass toggle — always has a side.
+    const toggle = document.getElementById('toggle')
+    const optAway = toggle.querySelector('.opt.away')
+    const optToward = toggle.querySelector('.opt.toward')
+    let mySide = 'AWAY'
+    function setSide(side) {
+      mySide = side
+      toggle.dataset.side = side
+      toggle.setAttribute('aria-checked', String(side === 'FACING'))
+      optAway.classList.toggle('on', side === 'AWAY')
+      optToward.classList.toggle('on', side === 'FACING')
+      input.placeholder = side === 'AWAY' ? 'make the case for facing away…' : 'make the case for facing toward…'
+    }
+    optAway.addEventListener('click', (e) => { e.stopPropagation(); setSide('AWAY') })
+    optToward.addEventListener('click', (e) => { e.stopPropagation(); setSide('FACING') })
+    toggle.addEventListener('click', () => setSide(mySide === 'AWAY' ? 'FACING' : 'AWAY'))
+    setSide('AWAY')
+
+    function recomputeTheta() {
+      const net = scoreFacing - scoreAway
+      thetaTarget = FACING_SIGN * Math.tanh(net / 6) * MAX_ANGLE
+      // experiment: flip the guy to face the other way when "away" is winning the tally
+      guy.style.transform = net < 0 ? 'scaleX(-1)' : 'none'
+    }
+    function updateScoreboard() {
+      sFacingEl.textContent = `facing ${scoreFacing}`
+      sAwayEl.textContent = `${scoreAway} away`
+      const total = scoreAway + scoreFacing
+      // center-out: each side fills its half of the bar in proportion to its share
+      const facingShare = total > 0 ? scoreFacing / total : 0
+      const awayShare = total > 0 ? scoreAway / total : 0
+      fillFacing.style.width = (facingShare * 50) + '%'
+      fillAway.style.width = (awayShare * 50) + '%'
+    }
+    function applyScore(d) {
+      if (d.direction === 'AWAY') scoreAway += d.score
+      else if (d.direction === 'FACING') scoreFacing += d.score
+      // NEUTRAL → fits both sides, earns nothing, moves nothing
+      recomputeTheta(); updateScoreboard()
+    }
+    function addChip(text) {
+      const el = document.createElement('div')
+      el.className = 'chip pending'
+      const body = document.createElement('div'); body.className = 'body'
+      const arg = document.createElement('div'); arg.className = 'arg'; arg.textContent = '“' + text + '”'
+      const v = document.createElement('div'); v.className = 'verdict'; v.textContent = '· scoring…'
+      body.append(arg, v); el.append(body)
+      feed.prepend(el)
+      return el
+    }
+    function resolveChip(el, d) {
+      el.classList.remove('pending')
+      const neutral = d.direction === 'NEUTRAL'
+      el.classList.add(neutral ? 'neutral' : d.direction.toLowerCase())
+      const v = el.querySelector('.verdict')
+      v.textContent = ''
+      if (neutral) {
+        const nt = document.createElement('span'); nt.className = 'nt'; nt.textContent = 'BOTH SIDES'
+        v.appendChild(nt)
+      } else if (d.supports === false) {
+        el.classList.add('backfire')
+        const bf = document.createElement('span'); bf.className = 'bf'; bf.textContent = 'BACKFIRE'
+        v.appendChild(bf)
+      }
+      const cmt = document.createElement('span'); cmt.className = 'cmt'; cmt.textContent = d.comment
+      v.appendChild(cmt)
+      const pts = document.createElement('div'); pts.className = 'pts'; pts.textContent = neutral ? '–' : String(d.score)
+      el.appendChild(pts)                              // score sits at the right end of the card
+    }
+    function failChip(el, msg) {
+      el.classList.remove('pending'); el.classList.add('err')
+      el.querySelector('.verdict').textContent = '— ' + msg
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const text = input.value.trim()
+      if (!text) return
+      input.value = ''
+      document.body.classList.add('started')
+      const chip = addChip(text)
+      try {
+        const r = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ argument: text, side: mySide }),
+        })
+        const d = await r.json()
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status))
+        resolveChip(chip, d)
+        applyScore(d)
+      } catch (err) {
+        failChip(chip, (err && err.message) || 'no verdict')
+      }
+    })
+
+    document.getElementById('friend').addEventListener('click', () => {
+      alert('“debate a friend” is coming soon — share a link, argue head-to-head.\nFor now, make your case solo.')
+    })
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ── Main loop ─────────────────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════════
+    let frame = 0
+
+    function tick(now) {
+      frame++
+
+      // 1. Swing the showerhead toward its target angle, then spray
+      theta += (thetaTarget - theta) * 0.05
+      const nz = nozzlePos()
+      updateRig(nz)
+      reactGuy()
+      spawnSpray()
+
+      // 2. Particle physics (+ soft collision against the guy)
+      for (let i = 0; i < MAX_P; i++) {
+        if (!alive[i]) continue
+        pvx[i] += TURB_X * (Math.random() - 0.5)
+        pvy[i] += TURB_Y * (Math.random() - 0.5) + GRAVITY
+        pvx[i] *= DRAG; pvy[i] *= DRAG
+        ppx[i] += pvx[i]; ppy[i] += pvy[i]
+
+        if (collisionReady) collide(i)
+
+        if (ppx[i] < -40 || ppx[i] > W + 40 || ppy[i] < -40 || ppy[i] > H + 30) {
+          alive[i] = 0; freeQ.push(i)
+        }
+      }
+
+      // 3. Field decay
+      for (let i = 0; i < field.length; i++) field[i] *= DECAY
+
+      // 4. Stamp
+      for (let i = 0; i < MAX_P; i++) if (alive[i]) splat(ppx[i], ppy[i])
+
+      // 5. Char cycling
+      if (frame % 4 === 0)
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const fx = Math.min(FW - 1, (c * OS + (OS >> 1)) | 0)
+          const fy = Math.min(FH - 1, (r * OS + (OS >> 1)) | 0)
+          if (field[fy * FW + fx] > 0.06 && Math.random() < 0.25)
+            cellChar[r * COLS + c] = (Math.random() * NCHARS) | 0
+        }
+
+      // 6. Render ASCII
+      for (let r = 0; r < ROWS; r++) {
+        let html = ''
+        const fsro = r * OS * FW
+        for (let c = 0; c < COLS; c++) {
+          const fco = c * OS
+          const b = (
+            field[fsro      + fco    ] + field[fsro      + fco + 1] +
+            field[fsro + FW + fco    ] + field[fsro + FW + fco + 1]
+          ) * 0.25
+          if (b < 0.008) { html += ' '; continue }
+          const lvl = Math.min(10, Math.ceil(b * 10))
+          html += `<span class="c${lvl}">${esc(CHARS[cellChar[r * COLS + c]])}</span>`
+        }
+        rows[r].innerHTML = html
+      }
+
+      requestAnimationFrame(tick)
+    }
+
+    updateScoreboard()
+    buildCollision()
+    requestAnimationFrame(tick)
+  })()
+  </script>
+</body>
+</html>
