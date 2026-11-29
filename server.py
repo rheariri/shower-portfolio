@@ -10,7 +10,7 @@ Put your key in a file named .env next to this script (see .env.example).
 
 Run:
     python3 server.py
-then open http://localhost:8000/shower.html
+then open http://localhost:8000/
 """
 
 import os
@@ -47,6 +47,11 @@ class Handler(SimpleHTTPRequestHandler):
     _json = ScoreHandler._json
     log_message = ScoreHandler.log_message
 
+    def do_GET(self):
+        if self.path == "/":
+            self.path = "/shower-b.html"
+        super().do_GET()
+
 
 def warmup():
     # Azure Standard deployments scale to zero when idle; the first call can take
@@ -63,7 +68,7 @@ def warmup():
 def main():
     directory = os.path.dirname(os.path.abspath(__file__))
     server = ThreadingHTTPServer((HOST, PORT), partial(Handler, directory=directory))
-    print(f"shower-debate server → http://{HOST}:{PORT}/shower.html")
+    print(f"shower-debate server → http://{HOST}:{PORT}/")
     print(f"  backend: Azure OpenAI · {DEPLOYMENT} @ {AZURE_ENDPOINT}")
     threading.Thread(target=warmup, daemon=True).start()
     try:

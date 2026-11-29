@@ -6,8 +6,8 @@ AI judge (Azure OpenAI, gpt-5-mini) scores it and sways the result.
 ## Files
 
 ```
-shower.html                 layout 1 (opens at the site root)
-shower-b.html               layout 2, with shower + faucet sounds
+shower.html                 alternate layout 1
+shower-b.html               layout 2 (default), with shower + faucet sounds
 shower-with-bubbles.html    bubbles variant
 api/score.py                POST /api/score: the AI judge (runs on Vercel)
 server.py                   local dev server: static files + the same /api/score
@@ -31,4 +31,4 @@ Step-by-step (no terminal): see **[DEPLOY.md](DEPLOY.md)**.
 
 1. Copy `.env.example` to `.env` and paste your Azure key into it.
 2. `pip install -r requirements.txt`
-3. `python3 server.py` and open http://localhost:8000/shower.html
+3. `python3 server.py` and open http://localhost:8000/

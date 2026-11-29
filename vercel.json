@@ -8,6 +8,6 @@
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/shower.html" }
+    { "source": "/", "destination": "/shower-b.html" }
   ]
 }

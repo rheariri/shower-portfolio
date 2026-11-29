@@ -253,17 +253,6 @@
     .score.bump .num { transform: scale(1.22); }
     /* layout B input: filled white for legibility over the tiles */
     #topbar #arg { background: #fff; box-shadow: 0 2px 6px rgba(20,40,70,.08); padding-right: 48px; }
-    /* layout switcher (top-right, lives on both layouts) */
-    #layoutswitch { position: fixed; top: 16px; right: 16px; z-index: 50; display: inline-flex;
-      border: 1px solid rgba(20,40,70,.25); border-radius: 999px; overflow: hidden;
-      background: rgba(251,251,248,.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      font-size: 12px; font-weight: 700; letter-spacing: .5px; }
-    #layoutswitch a { width: 36px; height: 30px; display: flex; align-items: center;
-      justify-content: center; color: rgba(20,40,70,.55); text-decoration: none;
-      transition: background .2s, color .2s; }
-    #layoutswitch a:hover { color: rgba(20,40,70,.9); }
-    #layoutswitch a.active { background: #1c2433; color: #fff; }
-
     /* mute toggle (bottom-right) */
     #muteBtn { position: fixed; right: 22px; bottom: 22px; z-index: 60;
       width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
@@ -280,12 +269,6 @@
   </style>
 </head>
 <body>
-  <!-- layout switcher -->
-  <nav id="layoutswitch">
-    <a href="shower.html">1</a>
-    <a href="shower-b.html" class="active">2</a>
-  </nav>
-
   <div id="page">
     <div id="grid"></div>
 

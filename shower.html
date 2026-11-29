@@ -153,25 +153,9 @@
     #toggle[data-side="FACING"] .pill { transform: translateX(0); }
     #toggle[data-side="AWAY"]   .pill { transform: translateX(100px); }
 
-    /* layout switcher (top-right, lives on both layouts) */
-    #layoutswitch { position: fixed; top: 16px; right: 16px; z-index: 50; display: inline-flex;
-      border: 1px solid rgba(20,40,70,.25); border-radius: 999px; overflow: hidden;
-      background: rgba(251,251,248,.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      font-size: 12px; font-weight: 700; letter-spacing: .5px; }
-    #layoutswitch a { width: 36px; height: 30px; display: flex; align-items: center;
-      justify-content: center; color: rgba(20,40,70,.55); text-decoration: none;
-      transition: background .2s, color .2s; }
-    #layoutswitch a:hover { color: rgba(20,40,70,.9); }
-    #layoutswitch a.active { background: #1c2433; color: #fff; }
   </style>
 </head>
 <body>
-  <!-- layout switcher -->
-  <nav id="layoutswitch">
-    <a href="shower.html" class="active">1</a>
-    <a href="shower-b.html">2</a>
-  </nav>
-
   <!-- right: the shower "window" -->
   <section id="scene">
   <div id="art"></div>
